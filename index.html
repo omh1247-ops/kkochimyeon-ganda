@@ -31,7 +31,7 @@
   /* 도트 서울 월드맵 */
   #wview { position: absolute; overflow: hidden; box-shadow: 0 0 0 4px var(--ink), 0 0 0 8px #24502a; background: #3f7d3a; }
   #wc { position: absolute; image-rendering: pixelated; image-rendering: crisp-edges; }
-  #labels { position: absolute; inset: 0; pointer-events: none; }
+  #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }   /* 확대했을 때 틀 밖 이름이 화면을 옆으로 넓히지 않게 */
   .glabel { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-family: "Galmuri9", sans-serif;
     color: #fff; text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000, 1px 1px 0 #000; }
   .glabel.dim { opacity: .35; }
@@ -262,7 +262,7 @@
   <h3 id="phTitle"></h3>
   <img id="phImg" alt="">
   <div id="phMeta"></div>
-  <div class="row"><button type="button" id="phReport">🚩 신고</button><a id="phDel" target="_blank" rel="noopener" hidden>관리자: 지우기</a><button type="button" id="phClose">닫기</button></div>
+  <div class="row"><button type="button" id="phReport">🚩 신고</button><a id="phDel" target="_blank" rel="noopener" hidden>🗑 지우기</a><button type="button" id="phClose">닫기</button></div>
 </div></div>
 <div id="likeAskBg"><div id="likeAsk" class="box" role="dialog" aria-modal="true" aria-labelledby="likeAskTitle">
   <h3 id="likeAskTitle">♥ 정말 좋았나요?</h3>
@@ -493,7 +493,7 @@ function applyView() {
   for (const el of $('labels').children) {
     const f = features[+el.dataset.i], X = worldRect.x + gx(f.c[0]) * s, Y = worldRect.y + gy(f.c[1]) * s;
     el.style.left = X + 'px'; el.style.top = Y + 'px'; el.style.fontSize = fs + 'px';
-    el.style.visibility = X > vx + 12 && X < vx + aw - 12 && Y > vy + 6 && Y < vy + ah - 6 ? '' : 'hidden';   // 틀 밖으로 잘린 구 이름은 숨김
+    el.style.display = X > vx + 12 && X < vx + aw - 12 && Y > vy + 6 && Y < vy + ah - 6 ? '' : 'none';   // 틀 밖으로 잘린 구 이름은 숨김
   }
   if (current) placeFlag(current.pt, current.info, false);
   placeMe();
