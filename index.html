@@ -141,6 +141,12 @@
   @keyframes nope { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
   .s-admin { margin-top: 12px; text-align: center; }
   .s-admin > button { background: none; border: 0; color: #5d6896; font: inherit; font-size: 11px; cursor: pointer; text-decoration: underline; }
+  .maker { display: block; width: fit-content; margin: 12px auto 0; padding: 6px 12px; color: var(--yellow); text-decoration: none;
+    font-family: "Galmuri11", sans-serif; font-size: 14px; letter-spacing: .5px; border: 2px solid var(--yellow); background: var(--ink); }
+  .maker b { font-family: "Galmuri14", "Galmuri11", sans-serif; font-weight: normal; font-size: 16px; }
+  .maker .mk-by { color: var(--sub); font-size: 11px; }
+  .maker:hover, .maker:focus-visible { background: var(--yellow); color: var(--ink); outline: none; }
+  .maker:hover .mk-by, .maker:focus-visible .mk-by { color: var(--ink); }
   #adminRow { display: none; gap: 6px; margin-top: 8px; }
   #adminRow.show { display: flex; }
   #adminPw { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 6px 8px; background: #0e1226; color: #fff; border: 2px solid #3a4472; border-radius: 0; }
@@ -284,6 +290,7 @@
   <div class="s-row"><div class="s-lab">특정 구에만 던지기 <span style="color:var(--sub);font-size:11px">(선택)</span></div>
     <select id="area" aria-label="던질 범위"><option value="">서울 전체</option></select></div>
   <button id="setupGo" type="button">좋아, 던지러 가자</button>
+  <a class="maker" href="https://www.instagram.com/girokgwan/" target="_blank" rel="noopener" aria-label="제작 기록관, 인스타그램 @girokgwan 열기"><span class="mk-by">제작</span> 기록관 <b>@girokgwan</b></a>
   <div class="s-admin"><button type="button" id="adminBtn">관리자</button>
     <div id="adminRow"><input id="adminPw" type="password" inputmode="numeric" autocomplete="off" placeholder="비밀번호" aria-label="관리자 비밀번호"><button class="btn-sm" id="adminOk" type="button">확인</button></div></div>
 </div></div>
@@ -303,6 +310,7 @@
   </div>
   <button id="throw">🎯 다트 던지기</button>
   <div class="hint" id="hint">서울 지도 불러오는 중…</div>
+  <a class="maker" href="https://www.instagram.com/girokgwan/" target="_blank" rel="noopener" aria-label="제작 기록관, 인스타그램 @girokgwan 열기"><span class="mk-by">제작</span> 기록관 <b>@girokgwan</b></a>
   <div class="credit">주소·장소 © OpenStreetMap 기여자 · 위키백과 · 지도 경계 southkorea/seoul-maps · 날씨 Open-Meteo</div>
 </div>
 
