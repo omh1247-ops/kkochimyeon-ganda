@@ -232,7 +232,7 @@
     <div class="s-sel"><select id="oGu" aria-label="출발 구"><option value="">구 고르기</option></select><select id="oDong" aria-label="출발 동" disabled><option value="">동 고르기</option></select></div>
     <div class="s-note" id="oNote">출발지를 안 정하면 서울 어디든 꽂혀요</div></div>
   <div class="s-row"><div class="s-lab">얼마나 멀리 갈 수 있어요?</div>
-    <div class="seg" id="rangeSeg"><button type="button" data-r="0" aria-pressed="true">상관없음</button><button type="button" data-r="60" aria-pressed="false">1시간 안</button><button type="button" data-r="30" aria-pressed="false">30분 안</button></div>
+    <div class="seg" id="rangeSeg"><button type="button" data-r="0" aria-pressed="true">상관없음</button><button type="button" data-r="60" aria-pressed="false">1시간 안</button></div>
     <div class="s-note" id="rNote">대중교통으로 대략 걸리는 시간 기준이에요</div></div>
   <div class="s-row"><div class="s-lab">주변 장소는 어느 지도로 열까요?</div>
     <div class="seg" id="mapSeg"><button type="button" data-m="naver" aria-pressed="true">네이버 지도</button><button type="button" data-m="kakao" aria-pressed="false">카카오맵</button></div></div>
@@ -277,7 +277,9 @@ try { hist = JSON.parse(localStorage.getItem('dart-history') || '[]'); } catch (
 //  도트 서울 월드맵
 // =====================================================================
 const B = { w: 126.745, e: 127.205, s: 37.405, n: 37.725 };
-const GW = 220, GH = Math.round(GW * (B.n - B.s) / ((B.e - B.w) * Math.cos(37.565 * Math.PI / 180)));
+const GW0 = 220, GH = Math.round(GW0 * (B.n - B.s) / ((B.e - B.w) * Math.cos(37.565 * Math.PI / 180)));
+const B0 = { w: B.w, e: B.e };
+let GW = GW0;   // 화면이 옆으로 넓으면 지도 양옆(서울 밖 땅)을 더 그려서 아래 칸과 폭을 맞춤
 const gx = lng => (lng - B.w) / (B.e - B.w) * GW;
 const gy = lat => (B.n - lat) / (B.n - B.s) * GH;
 
@@ -342,6 +344,34 @@ function computeGrid() {
   }
 }
 
+// 구 이름 자리: 구 안에서 경계와 가장 먼 칸(눈으로 보기에 한가운데). 꼭짓점 평균은 모양에 따라 한쪽으로 쏠림
+function labelCenters() {
+  const dist = new Int16Array(GW * GH).fill(-1), q = [];
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+    const i = y * GW + x, g = gridGu[i]; if (g < 0) continue;
+    const edge = x === 0 || y === 0 || x === GW - 1 || y === GH - 1 ||
+      gridGu[i - 1] !== g || gridGu[i + 1] !== g || gridGu[i - GW] !== g || gridGu[i + GW] !== g;
+    if (edge) { dist[i] = 0; q.push(i); }
+  }
+  for (let h = 0; h < q.length; h++) {
+    const i = q[h], x = i % GW, g = gridGu[i];
+    for (const j of [x > 0 ? i - 1 : -1, x < GW - 1 ? i + 1 : -1, i - GW, i + GW]) {
+      if (j < 0 || j >= GW * GH || dist[j] >= 0 || gridGu[j] !== g) continue;
+      dist[j] = dist[i] + 1; q.push(j);
+    }
+  }
+  const best = features.map(() => ({ d: -1, sx: 0, sy: 0, n: 0, cells: [] }));
+  for (let i = 0; i < GW * GH; i++) { const g = gridGu[i]; if (g < 0) continue; const b = best[g]; b.sx += i % GW; b.sy += (i / GW | 0); b.n++; if (dist[i] > b.d) b.d = dist[i]; }
+  for (let i = 0; i < GW * GH; i++) { const g = gridGu[i]; if (g >= 0 && dist[i] >= best[g].d - 1) best[g].cells.push(i); }
+  features.forEach((f, k) => {
+    const b = best[k]; if (!b.n) return;
+    const mx = b.sx / b.n, my = b.sy / b.n;   // 가장 안쪽 칸들 중 무게중심에 가까운 칸
+    let pick = b.cells[0], pd = 1e9;
+    for (const i of b.cells) { const d = Math.hypot(i % GW - mx, (i / GW | 0) - my); if (d < pd) { pd = d; pick = i; } }
+    f.c = [B.w + (pick % GW + .5) / GW * (B.e - B.w), B.n - ((pick / GW | 0) + .5) / GH * (B.n - B.s)];
+  });
+}
+
 function renderWorld(sel) {
   wc.width = GW; wc.height = GH;
   wctx = wc.getContext('2d');
@@ -391,10 +421,19 @@ function layout() {
   if (!gridGu) return;
   const top = $('top').getBoundingClientRect().bottom + 18;
   const bottom = innerHeight - $('panel').getBoundingClientRect().top + 18;
-  const aw = innerWidth - 28, ah = Math.max(120, innerHeight - top - bottom);
+  const pr = $('panel').getBoundingClientRect();
+  const aw = pr.width - 16, ah = Math.max(120, innerHeight - top - bottom);   // 아래 칸 폭에서 지도 테두리 8씩 뺌 → 바깥 테두리가 아래 칸과 나란히
+  // 높이에 맞춘 크기에서 폭이 남으면 서울 밖 땅을 양옆으로 넓혀 채움 (서울 크기는 그대로)
+  const sH = ah / GH, needGW = Math.max(GW0, Math.min(GW0 * 2.6, Math.floor(aw / sH)));
+  if (Math.abs(needGW - GW) >= 2 || (needGW === GW0 && GW !== GW0)) {
+    GW = needGW;
+    const half = (B0.e - B0.w) * GW / GW0 / 2, mid = (B0.w + B0.e) / 2;
+    B.w = mid - half; B.e = mid + half;
+    computeGrid(); renderWorld($('area').value);
+  }
   const s = Math.min(aw / GW, ah / GH);
   const w = GW * s, h = GH * s;
-  worldRect = { x: (innerWidth - w) / 2, y: top + (ah - h) / 2, s };
+  worldRect = { x: pr.left + 8 + (aw - w) / 2, y: top + (ah - h) / 2, s };
   Object.assign(wc.style, { left: worldRect.x + 'px', top: worldRect.y + 'px', width: w + 'px', height: h + 'px' });
   const fs = Math.max(9, Math.min(14, s * 3));
   for (const el of $('labels').children) {
@@ -475,7 +514,7 @@ function dongAt(lat, lng) {
 fetch(GEO_URL).then(r => r.json()).then(geo => {
   features = geo.features;
   for (const f of features) f.c = centroid(f);
-  computeGrid(); renderWorld(''); buildLabels(); layout();
+  computeGrid(); labelCenters(); renderWorld(''); buildLabels(); layout();
   const names = features.map(f => f.properties.name).sort((a, b) => a.localeCompare(b, 'ko'));
   for (const n of names) { $('area').insertAdjacentHTML('beforeend', `<option value="${n}">${n}</option>`); $('oGu').insertAdjacentHTML('beforeend', `<option value="${n}">${n}</option>`); }
   loadSetup(); openSetup();
@@ -1362,7 +1401,7 @@ let setup = { o: null, r: 0, area: '', map: 'naver' };
 const distKm = (a, b) => Math.hypot((a.lat - b.lat) * KM_LAT, (a.lng - b.lng) * KM_LNG);
 function limitKm() { return setup.o && setup.r ? kmFor(setup.r) : 0; }
 function loadSetup() {
-  try { const v = JSON.parse(localStorage.getItem('dart-setup')); if (v) setup = { o: v.o || null, r: v.r || 0, area: v.area || '', map: v.map === 'kakao' ? 'kakao' : 'naver' }; } catch (e) {}
+  try { const v = JSON.parse(localStorage.getItem('dart-setup')); if (v) setup = { o: v.o || null, r: v.r || 0, area: v.area || '', map: v.map === 'kakao' ? 'kakao' : 'naver' }; if (setup.r && setup.r !== 60) setup.r = 60; } catch (e) {}
   if (setup.area && !features.some(f => f.properties.name === setup.area)) setup.area = '';
   $('area').value = setup.area; $('area').dispatchEvent(new Event('change')); placeMe();
 }
