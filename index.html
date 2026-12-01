@@ -2038,7 +2038,7 @@ const histOf = pt => current && hist.find(h => h.lat === pt.lat && h.lng === pt.
 // ---------- 동 단위 하트 (모두가 같이 보는 수) ----------
 // 공유 저장소: Firebase Firestore 무료 요금제. projectId·apiKey를 넣으면 켜지고, 비어 있으면 이 기기 하트만 셈.
 // (Firebase 웹 apiKey는 공개돼도 되는 값이고, 실제 보호는 Firestore 보안 규칙이 함 — 1씩만 늘거나 줄게)
-const LIKE_DB = { projectId: '', apiKey: '' };
+const LIKE_DB = { projectId: 'kkochimyeon-ganda', apiKey: 'AIzaSyC_ANrwj_XYY8tjM6K_xULOH203JgPyc9w' };
 const likeShared = () => !!(LIKE_DB.projectId && LIKE_DB.apiKey);
 const dongKey = h => h && h.dong ? `${h.gu} ${h.dong}` : '';
 const dongDoc = key => key.replace(/[\s/]+/g, '_');
