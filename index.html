@@ -1635,7 +1635,7 @@ async function renderNearby(pt, req) {
     if (box.dataset.key !== key) return;   // 그사이 다시 던졌으면 무시
     const list = [...places.values()].sort((a, b) => (a.d / 400 + a.pr) - (b.d / 400 + b.pr)).slice(0, 7)
       .map(p => `<a class="near-item" target="_blank" rel="noopener"
-        href="https://map.kakao.com/link/map/${encodeURIComponent(p.name)},${p.lat},${p.lng}">
+        href="https://map.naver.com/p/search/${encodeURIComponent(p.name)}?c=${p.lng},${p.lat},16,0,0,0,dh">
         <span class="k">${p.kind}</span><span class="n">${p.name}</span><span class="d">${fmt(p.d)}</span></a>`).join('');
     const foot = [station ? `가까운 역 · ${station.name} ${fmt(station.d)}` : '',
       cafes ? `걸어서 10분 안에 카페 ${cafes}곳` : '', pending ? '더 살펴보는 중…' : ''].filter(Boolean).join('<br>');
