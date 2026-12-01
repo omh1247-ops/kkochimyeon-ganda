@@ -203,6 +203,10 @@
   .h-item { padding: 7px; cursor: pointer; font-size: 12px; line-height: 1.5; }
   .h-item:hover { background: #26305a; }
   .h-item small { color: var(--sub); display: block; font-size: 10px; }
+  .h-item { display: flex; align-items: center; gap: 8px; }
+  .h-item .h-txt { flex: 1; min-width: 0; }
+  .h-up { flex: none; background: var(--ink); color: var(--yellow); border: 2px solid var(--yellow); font: inherit; font-size: 11px; padding: 4px 7px; cursor: pointer; white-space: nowrap; }
+  .h-up:hover, .h-up:focus-visible { background: var(--yellow); color: var(--ink); outline: none; }
   .empty { color: var(--sub); font-size: 12px; padding: 8px; }
   #panel { max-height: 64vh; overflow: auto; }
   /* 결과 창은 화면 아래 일부만 쓰고 안에서 스크롤 → 지도가 크게 보이게 */
@@ -2115,11 +2119,11 @@ async function loadPhotos(key) {
 function renderPhotos() {
   const box = $('rPhotos');
   if (!likeShared() || !photoKey) { box.innerHTML = ''; return; }
-  const canUp = myDongLiked(photoKey), name = photoKey.split(' ').slice(1).join(' ');
-  box.innerHTML = `<div class="ph-head"><span>▶ ${escHtml(name)}에서 찍은 사진 ${photoList.length ? photoList.length + '장' : ''}</span>${canUp ? '<button type="button" class="ph-up" id="phUpBtn">📷 사진 올리기</button>' : ''}</div>` +
+  const name = photoKey.split(' ').slice(1).join(' ');
+  box.innerHTML = `<div class="ph-head"><span>▶ ${escHtml(name)}에서 찍은 사진 ${photoList.length ? photoList.length + '장' : ''}</span></div>` +
     (photoList.length ? `<div class="ph-row">${photoList.map((ph, i) => `<button type="button" data-i="${i}" aria-label="사진 크게 보기"><img src="${ph.thumb}" alt="" loading="lazy"></button>`).join('')}</div>`
-      : `<div class="ph-none">아직 올라온 사진이 없어요${canUp ? '. 첫 사진을 올려 주세요!' : ' · 다녀와서 ♥를 누르면 사진도 올릴 수 있어요'}</div>`);
-  if (canUp) $('phUpBtn').onclick = openUpload;
+      : `<div class="ph-none">아직 올라온 사진이 없어요</div>`) +
+    `<div class="ph-none">다녀와서 사진을 보정한 뒤, 오른쪽 위 <b>기록</b>에서 이 주소 옆 <b>📷 사진 올리기</b>로 올려 주세요</div>`;
 }
 $('rPhotos').addEventListener('click', e => { const b = e.target.closest('.ph-row button'); if (b) openPhoto(photoList[+b.dataset.i]); });
 async function openPhoto(ph) {
@@ -2155,6 +2159,7 @@ let upData = null;
 function openUpload() {
   const used = myUploads()[dongDoc(photoKey)] || 0;
   if (used >= 3) { toast('한 동네에는 3장까지 올릴 수 있어요'); return; }
+  $('upTitle').textContent = `📷 ${photoKey.split(' ').slice(1).join(' ') || '여기'}에서 찍은 사진 자랑하기`;
   upData = null; $('upPrev').style.display = 'none'; $('upGo').disabled = true; $('upGo').textContent = '올리기';
   try { $('upNick').value = localStorage.getItem('dart-nick') || ''; } catch (e) {}
   $('upBg').classList.add('show');
@@ -2222,13 +2227,13 @@ $('likeFilter').onclick = () => { likeOnly = !likeOnly; $('likeFilter').setAttri
 function renderHistory() {
   const list = hist.map((h, i) => ({ h, i })).filter(({ h }) => !likeOnly || h.liked);
   $('histList').innerHTML = list.length ? list.map(({ h, i }) => `
-    <div class="h-item" data-i="${i}">${h.liked ? '<span class="lk">♥</span>' : ''}${h.main}<small>${h.sub} · ${new Date(h.t).toLocaleDateString('ko-KR')}</small></div>`).join('')
+    <div class="h-item" data-i="${i}"><div class="h-txt">${h.liked ? '<span class="lk">♥</span>' : ''}${h.main}<small>${h.sub} · ${new Date(h.t).toLocaleDateString('ko-KR')}</small></div>${likeShared() && dongKey(h) ? `<button type="button" class="h-up" data-up="${i}" aria-label="${escHtml(h.dong)}에서 찍은 사진 올리기">📷 사진 올리기</button>` : ''}</div>`).join('')
     : `<div class="empty">${likeOnly ? '아직 하트를 누른 곳이 없어요' : '아직 던진 적이 없어요'}</div>`;
 }
 $('histBtn').onclick = () => { renderHistory(); $('history').classList.toggle('show'); };
 $('histList').onclick = e => {
   const el = e.target.closest('.h-item'); if (!el) return;
-  const h = hist[+el.dataset.i];
+  const h = hist[+el.dataset.i], wantUp = !!e.target.closest('.h-up');
   const info = { main: h.main, sub: h.sub, dong: h.dong || '', addr: h.addr };
   current = { pt: h, info };
   show(h, info);
@@ -2236,6 +2241,7 @@ $('histList').onclick = e => {
   renderNearby(h, fetchNearby(h));
   updateLike();
   $('history').classList.remove('show');
+  if (wantUp) { if (photoKey !== dongKey(h)) loadPhotos(dongKey(h)); openUpload(); }
 };
 
 $('throw').onclick = throwDart;
