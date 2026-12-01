@@ -1136,9 +1136,9 @@ function pickLandmarks(pt, landX, xOf, pathLen) {
   return kept.sort((a, b) => a.x - b.x);
 }
 
-// ---------- 지금 서울 날씨 (Open-Meteo: 무료·키 없음, 서울시청 좌표만 보냄) ----------
+// ---------- 꽂힌 곳의 지금 날씨 (Open-Meteo: 무료·키 없음). 보내는 건 꽂힌 곳 좌표(약 1km 단위)뿐, 내 위치는 안 보냄 ----------
 // 비·눈 세기 1(조금)·2(보통)·3(많이). 주소 뒤에 ?wx=rain3 / snow1 처럼 붙이면 그 날씨로 미리 볼 수 있음
-let wxNow = null, wxAt = 0;
+let wxNow = null, wxReq = 0; const wxCache = new Map();   // '위도,경도'(소수 둘째 자리) → { wx, at }
 function wxFromCode(code, precip, snow) {
   let kind = 'clear', level = 0;
   if ([71, 73, 75, 77, 85, 86].includes(code) || snow > 0) kind = 'snow';
@@ -1153,19 +1153,22 @@ function wxParam() {
   return m[1] === 'cloud' ? { kind: 'clear', level: 0, storm: false, gloomy: true }
     : { kind: m[1] === 'storm' ? 'rain' : m[1], level: m[1] === 'storm' ? 3 : lv, storm: m[1] === 'storm', gloomy: true };
 }
-async function fetchWeather() {
+async function fetchWeather(lat = 37.5665, lng = 126.978) {
   const forced = wxParam(); if (forced) return (wxNow = forced);
-  if (wxNow && Date.now() - wxAt < 10 * 60 * 1000) return wxNow;
+  const key = `${lat.toFixed(2)},${lng.toFixed(2)}`, hit = wxCache.get(key);
+  if (hit && Date.now() - hit.at < 10 * 60 * 1000) return (wxNow = hit.wx);
+  wxNow = null;   // 못 받아 오면 맑음으로 (다른 곳 날씨를 쓰지 않음)
+  const my = ++wxReq;
   try {
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 4000);
-    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=weather_code,precipitation,snowfall&timezone=Asia%2FSeoul', { signal: ctl.signal });
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}&current=weather_code,precipitation,snowfall&timezone=Asia%2FSeoul`, { signal: ctl.signal });
     clearTimeout(tm);
     const c = (await r.json()).current;
-    wxNow = wxFromCode(c.weather_code, c.precipitation || 0, c.snowfall || 0); wxAt = Date.now();
+    const wx = wxFromCode(c.weather_code, c.precipitation || 0, c.snowfall || 0); wxCache.set(key, { wx, at: Date.now() });
+    if (my === wxReq) wxNow = wx;   // 늦게 온 예전 요청은 무시
   } catch (e) {}
   return wxNow;
 }
-fetchWeather();
 // 눈 쌓기: 위가 비어 있는 칸(지붕·난간·차양 윗면)에 흰 눈을 1~2칸 얹음
 function snowify(c, level) {
   const w = c.width, h = c.height, out = document.createElement('canvas'); out.width = w; out.height = h;
@@ -1850,7 +1853,8 @@ async function throwDart() {
     toast('정한 거리 안에 꽂을 곳이 없어요. ⚙ 설정에서 넓혀 주세요'); return;
   }
   const nearP = fetchNearby(pt);
-  await Promise.race([Promise.all([document.fonts.load(FONT).catch(() => {}), fetchWeather()]), sleep(1500)]);
+  wxNow = null;
+  await Promise.race([Promise.all([document.fonts.load(FONT).catch(() => {}), fetchWeather(pt.lat, pt.lng)]), sleep(1500)]);   // 꽂힐 곳 날씨로 장면을 그림
 
   $('throw').textContent = '슝!';
   BGM.setMode('fly');
