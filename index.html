@@ -38,7 +38,7 @@
   #cursor, #flag { position: absolute; pointer-events: none; display: none; }
   #cursor { width: 34px; height: 34px; margin: -17px 0 0 -17px; animation: blink .25s steps(1) infinite; }
   @keyframes blink { 50% { opacity: .2; } }
-  #flag { width: 32px; height: 40px; margin: -40px 0 0 -2px; }
+  #flag { width: 32px; height: 40px; margin: -40px 0 0 -16px; }
   #flag.drop { animation: drop .5s cubic-bezier(.3,1.5,.5,1); }
   @keyframes drop { from { transform: translateY(-80px); } to { transform: none; } }
   #flag svg, #cursor svg { width: 100%; height: 100%; shape-rendering: crispEdges; }
@@ -145,6 +145,8 @@
     font-family: "Galmuri11", sans-serif; font-size: 14px; letter-spacing: .5px; border: 2px solid var(--yellow); background: var(--ink); }
   .maker b { font-family: "Galmuri14", "Galmuri11", sans-serif; font-weight: normal; font-size: 16px; }
   .maker .mk-by { color: var(--sub); font-size: 11px; }
+  .maker .mk-go { display: inline-block; margin-left: 6px; padding: 1px 6px; background: var(--yellow); color: var(--ink); font-size: 11px; }
+  .maker:hover .mk-go, .maker:focus-visible .mk-go { background: var(--ink); color: var(--yellow); }
   .maker:hover, .maker:focus-visible { background: var(--yellow); color: var(--ink); outline: none; }
   .maker:hover .mk-by, .maker:focus-visible .mk-by { color: var(--ink); }
   #adminRow { display: none; gap: 6px; margin-top: 8px; }
@@ -230,10 +232,12 @@
   <g fill="#0b0b12"><rect x="6" y="0" width="1" height="5"/><rect x="10" y="0" width="1" height="5"/></g></svg></div>
 <div id="ringBox"></div>
 <div id="flag"><svg viewBox="0 0 16 20">
-  <rect x="0" y="0" width="2" height="20" fill="#0b0b12"/><rect x="1" y="1" width="1" height="19" fill="#e9e6da"/>
-  <rect x="2" y="1" width="12" height="9" fill="#0b0b12"/><rect x="2" y="2" width="11" height="7" fill="#e8402f"/>
-  <rect x="2" y="4" width="11" height="1" fill="#ffd23f"/><rect x="5" y="2" width="2" height="7" fill="#ffd23f"/>
-  <rect x="0" y="18" width="4" height="2" fill="#6b4a2b"/></svg></div>
+  <rect x="4" y="1" width="6" height="3" fill="#0b0b12"/><rect x="5" y="2" width="4" height="2" fill="#e8402f"/><rect x="11" y="2" width="3" height="1" fill="#0b0b12"/>
+  <rect x="0" y="3" width="16" height="11" fill="#0b0b12"/><rect x="1" y="4" width="14" height="9" fill="#e8402f"/><rect x="1" y="4" width="14" height="1" fill="#ff7a5c"/>
+  <rect x="5" y="5" width="6" height="7" fill="#0b0b12"/><rect x="5" y="5" width="1" height="1" fill="#e8402f"/><rect x="10" y="5" width="1" height="1" fill="#e8402f"/>
+  <rect x="5" y="11" width="1" height="1" fill="#e8402f"/><rect x="10" y="11" width="1" height="1" fill="#e8402f"/>
+  <rect x="6" y="6" width="4" height="5" fill="#5b6d91"/><rect x="6" y="6" width="1" height="1" fill="#eef4ff"/><rect x="12" y="5" width="2" height="1" fill="#ffd23f"/>
+  <rect x="5" y="14" width="6" height="1" fill="#0b0b12"/><rect x="6" y="15" width="4" height="2" fill="#0b0b12"/><rect x="7" y="17" width="2" height="3" fill="#0b0b12"/></svg></div>
 <div id="flagLabel"></div>
 <div id="me"></div><div id="meTag">나</div>
 
@@ -290,7 +294,7 @@
   <div class="s-row"><div class="s-lab">특정 구에만 던지기 <span style="color:var(--sub);font-size:11px">(선택)</span></div>
     <select id="area" aria-label="던질 범위"><option value="">서울 전체</option></select></div>
   <button id="setupGo" type="button">좋아, 던지러 가자</button>
-  <a class="maker" href="https://www.instagram.com/girokgwan/" target="_blank" rel="noopener" aria-label="제작 기록관, 인스타그램 @girokgwan 열기"><span class="mk-by">제작</span> 기록관 <b>@girokgwan</b></a>
+  <a class="maker" href="https://www.instagram.com/girokgwan/" target="_blank" rel="noopener" aria-label="제작 기록관, 인스타그램 @girokgwan 열기"><span class="mk-by">제작</span> 기록관 <b>@girokgwan</b> <span class="mk-go">팔로우하러 가기 ›</span></a>
   <div class="s-admin"><button type="button" id="adminBtn">관리자</button>
     <div id="adminRow"><input id="adminPw" type="password" inputmode="numeric" autocomplete="off" placeholder="비밀번호" aria-label="관리자 비밀번호"><button class="btn-sm" id="adminOk" type="button">확인</button></div></div>
 </div></div>
@@ -310,7 +314,7 @@
   </div>
   <button id="throw">🎯 다트 던지기</button>
   <div class="hint" id="hint">서울 지도 불러오는 중…</div>
-  <a class="maker" href="https://www.instagram.com/girokgwan/" target="_blank" rel="noopener" aria-label="제작 기록관, 인스타그램 @girokgwan 열기"><span class="mk-by">제작</span> 기록관 <b>@girokgwan</b></a>
+  <a class="maker" href="https://www.instagram.com/girokgwan/" target="_blank" rel="noopener" aria-label="제작 기록관, 인스타그램 @girokgwan 열기"><span class="mk-by">제작</span> 기록관 <b>@girokgwan</b> <span class="mk-go">팔로우하러 가기 ›</span></a>
   <div class="credit">주소·장소 © OpenStreetMap 기여자 · 위키백과 · 지도 경계 southkorea/seoul-maps · 날씨 Open-Meteo</div>
 </div>
 
@@ -945,8 +949,12 @@ const dartSprite = () => sprite('dart2', 13, 5, r => {
   r(0, 0, 2, 5, '#ffd23f'); r(2, 1, 1, 3, '#ffd23f'); r(0, 2, 3, 1, '#e8402f');
   r(3, 2, 2, 1, '#9aa3b0'); r(5, 1, 5, 3, '#2a2f37'); r(7, 1, 1, 3, '#e8402f'); r(10, 2, 3, 1, '#e6e9ee');
 });
-const flagSprite = () => sprite('flag', 16, 36, r => {
-  r(0, 0, 2, 36, '#e6e2d6'); r(2, 1, 13, 9, '#e8402f'); r(2, 4, 13, 2, '#ffd23f'); r(6, 1, 2, 9, '#ffd23f'); r(0, 34, 5, 2, '#6b4a2b');
+const flagSprite = () => sprite('camstand', 16, 36, r => {   // 꽂힌 곳: 삼각대 위 카메라
+  for (let i = 0; i <= 22; i++) { const d = Math.round(i * 6 / 22); r(7 - d, 13 + i, 1, 1, '#4f5566'); r(8 + d, 13 + i, 1, 1, '#4f5566'); }
+  r(7, 13, 2, 21, '#3d4250'); r(6, 11, 4, 2, '#2a2f37');
+  r(4, 0, 6, 3, '#0b0b12'); r(5, 1, 4, 2, '#e8402f'); r(11, 1, 3, 1, '#0b0b12');
+  r(0, 2, 16, 10, '#0b0b12'); r(1, 3, 14, 8, '#e8402f'); r(1, 3, 14, 1, '#ff7a5c');
+  r(5, 4, 6, 6, '#0b0b12'); r(6, 5, 4, 4, '#5b6d91'); r(6, 5, 1, 1, '#eef4ff'); r(12, 4, 2, 1, '#ffd23f');
 });
 const lampSprite = () => sprite('lamp', 12, 40, r => {
   r(2, 4, 2, 36, '#4f5566'); r(2, 3, 8, 2, '#4f5566'); r(7, 5, 5, 3, '#3d4250'); r(8, 8, 3, 1, '#ffe9a8'); r(1, 37, 4, 3, '#3d4250');
@@ -1433,11 +1441,11 @@ function playThrow(pt, info) {
         if (WX.kind === 'snow') px(x - s.w / 2 - 1, G - h - 14, s.w + 2, WX.level >= 2 ? 2 : 1, '#f4f7ff');
         ctx.fillStyle = '#f2f0e6'; ctx.fillText(s.name, x, G - h - 6);
       }
-      // 꽂힌 곳 깃발
+      // 꽂힌 곳 카메라(삼각대)
       if (phase === 'landed') {
         const k = Math.min(1, (now - tLand) / 250), f = flagSprite();
         ctx.save(); ctx.beginPath(); ctx.rect(-10, -10, W + 20, G + 3); ctx.clip();
-        put(f, landX - cam + 10, G + 2 - f.height * k); ctx.restore();
+        put(f, landX - cam + 2, G + 2 - f.height * k); ctx.restore();
       }
       // 사진 찍는 사람들
       for (const p of snappers) {
