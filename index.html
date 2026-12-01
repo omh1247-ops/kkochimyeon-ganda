@@ -81,6 +81,20 @@
   .heart[aria-pressed="true"] { color: #ff5a6e; }
   .heart[aria-pressed="true"] svg { stroke: #ff5a6e; animation: pop-heart .3s steps(3); }
   @keyframes pop-heart { 50% { transform: scale(1.35); } }
+  .hcount { font-size: 13px; color: #ff5a6e; margin-left: 1px; vertical-align: 1px; }
+  .hcount:empty { display: none; }
+  #rLikes { font-size: 12px; color: var(--sub); margin: 2px 0 8px; }
+  #rLikes b { color: #ff5a6e; font-weight: 400; }
+  #likeAskBg { position: fixed; inset: 0; z-index: 75; background: rgba(5,6,14,.65); display: none; align-items: center; justify-content: center; padding: 16px; }
+  #likeAskBg.show { display: flex; }
+  #likeAsk { width: min(340px, 100%); padding: 16px 14px; text-align: center; }
+  #likeAsk h3 { margin: 0 0 10px; font-size: 17px; font-weight: 400; color: #ff5a6e; }
+  #likeAsk p { margin: 0 0 8px; font-size: 13px; line-height: 1.6; word-break: keep-all; }
+  #likeAsk p.warn { color: var(--yellow); font-size: 12px; }
+  #likeAsk .row { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+  #likeAsk button { font: inherit; font-size: 14px; padding: 10px; border-radius: 0; cursor: pointer; color: #fff; }
+  #likeYes { background: #c8344a; border: 3px solid var(--line); }
+  #likeNo { background: #26305a; border: 2px solid #3a4472; }
   .h-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
   .h-head h4 { margin: 2px 4px; }
   .h-filter { font-size: 11px; background: none; color: var(--sub); border: 2px solid #3a4472; padding: 3px 7px; cursor: pointer; }
@@ -205,6 +219,12 @@
 </div>
 <div id="history" class="box"><div class="h-head"><h4>▶ 던진 기록</h4><button class="h-filter" id="likeFilter" type="button" aria-pressed="false">♥ 좋았던 곳만</button></div><div id="histList"></div></div>
 <div id="toast" class="box"></div>
+<div id="likeAskBg"><div id="likeAsk" class="box" role="dialog" aria-modal="true" aria-labelledby="likeAskTitle">
+  <h3 id="likeAskTitle">♥ 정말 좋았나요?</h3>
+  <p>하트는 <b>실제로 출사를 다녀와서</b> 찍을 게 많았던 곳에만 눌러 주세요.</p>
+  <p class="warn">하트 수는 다른 사람들이 "여기 가 볼까?" 정할 때 보는 숫자예요. 가 보지 않고 누르면 다른 사람이 헛걸음할 수 있어요.</p>
+  <div class="row"><button type="button" id="likeYes">다녀왔고, 진짜 좋았어요 ♥</button><button type="button" id="likeNo">아직 안 가 봤어요</button></div>
+</div></div>
 <div id="setupBg"><div id="setup" class="box" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
   <h3 id="setupTitle">▶ 출발 전에 정해요</h3>
   <div class="s-row"><div class="s-lab">어디서 출발해요?</div>
@@ -226,9 +246,10 @@
     <div class="gu" id="rGu"></div>
     <div class="addr"><span id="rAddr"></span><button class="copy" id="copyBtn" type="button" aria-label="주소 복사" title="주소 복사">
       <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="2"/>
-      <path d="M3 11V3h8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button class="heart" id="likeBtn" type="button" aria-pressed="false" aria-label="이 위치 좋았어요" title="좋았던 곳으로 표시"><svg viewBox="0 0 7 6" aria-hidden="true"><path d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z"/></svg></button></div>
+      <path d="M3 11V3h8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button class="heart" id="likeBtn" type="button" aria-pressed="false" aria-label="이 위치 좋았어요" title="좋았던 곳으로 표시"><svg viewBox="0 0 7 6" aria-hidden="true"><path d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z"/></svg></button><span class="hcount" id="likeCount"></span></div>
     <div class="addr2" id="rAddr2"></div>
     <div class="addr2" id="rDist"></div>
+    <div id="rLikes"></div>
     <div class="links" id="rLinks"></div>
     <div class="near" id="rNear"></div>
   </div>
@@ -1687,16 +1708,77 @@ function toast(msg) {
 // ---------- 좋았던 곳 (하트) ----------
 function saveHist() { try { localStorage.setItem('dart-history', JSON.stringify(hist)); } catch (e) {} }
 const histOf = pt => current && hist.find(h => h.lat === pt.lat && h.lng === pt.lng);
+
+// ---------- 동 단위 하트 (모두가 같이 보는 수) ----------
+// 공유 저장소: Firebase Firestore 무료 요금제. projectId·apiKey를 넣으면 켜지고, 비어 있으면 이 기기 하트만 셈.
+// (Firebase 웹 apiKey는 공개돼도 되는 값이고, 실제 보호는 Firestore 보안 규칙이 함 — 1씩만 늘거나 줄게)
+const LIKE_DB = { projectId: '', apiKey: '' };
+const likeShared = () => !!(LIKE_DB.projectId && LIKE_DB.apiKey);
+const dongKey = h => h && h.dong ? `${h.gu} ${h.dong}` : '';
+const dongDoc = key => key.replace(/[\s/]+/g, '_');
+const fsDocs = () => `https://firestore.googleapis.com/v1/projects/${LIKE_DB.projectId}/databases/(default)/documents`;
+let dongLikes = {}, likesLoaded = false;   // 동 이름 → 하트 수 (공유 저장소 기준)
+async function loadDongLikes() {
+  if (!likeShared()) return;
+  try {
+    const all = {}; let tok = '';
+    do {
+      const r = await fetch(`${fsDocs()}/dongLikes?pageSize=300&key=${LIKE_DB.apiKey}${tok ? '&pageToken=' + tok : ''}`);
+      if (!r.ok) throw new Error(r.status);
+      const j = await r.json();
+      for (const d of j.documents || []) all[decodeURIComponent(d.name.split('/').pop())] = +(d.fields && d.fields.n && d.fields.n.integerValue || 0);
+      tok = j.nextPageToken || '';
+    } while (tok);
+    dongLikes = all; likesLoaded = true; updateLike();
+  } catch (e) {}
+}
+async function bumpDong(key, d) {
+  if (!likeShared() || !key) return;
+  const id = dongDoc(key);
+  dongLikes[id] = Math.max(0, (dongLikes[id] || 0) + d); updateLike();
+  try {
+    await fetch(`${fsDocs()}:commit?key=${LIKE_DB.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ writes: [{ update: { name: `projects/${LIKE_DB.projectId}/databases/(default)/documents/dongLikes/${id}`, fields: {} },
+        updateMask: { fieldPaths: [] }, updateTransforms: [{ fieldPath: 'n', increment: { integerValue: String(d) } }] }] }) });
+  } catch (e) {}
+}
+loadDongLikes();
+// 이 기기가 그 동에 하트를 준 적 있는지 (한 기기는 한 동에 1개까지만 셈)
+const myDongLiked = key => hist.some(h => h.liked && dongKey(h) === key);
+function dongCount(key) {
+  if (!key) return 0;
+  if (likeShared() && likesLoaded) return dongLikes[dongDoc(key)] || 0;
+  return myDongLiked(key) ? 1 : 0;
+}
 function updateLike() {
   const h = current && histOf(current.pt), on = !!(h && h.liked);
-  $('likeBtn').setAttribute('aria-pressed', on); $('likeBtn').setAttribute('aria-label', on ? '좋았던 곳 표시 지우기' : '이 위치 좋았어요');
+  $('likeBtn').setAttribute('aria-pressed', on); $('likeBtn').setAttribute('aria-label', on ? '좋았던 곳 표시 지우기' : '출사 다녀와서 좋았어요');
+  const key = dongKey(h || (current && { gu: current.pt.gu, dong: current.info.dong })), n = dongCount(key);
+  $('likeCount').textContent = n ? String(n) : '';
+  const name = key ? key.split(' ').slice(1).join(' ') : '';
+  $('rLikes').innerHTML = !key ? '' : n
+    ? `♥ <b>${n}</b> · ${name}에 다녀와서 "진짜 좋았다"는 하트${likeShared() ? '' : ' (이 기기)'}`
+    : `${name}엔 아직 하트가 없어요 · 다녀와서 좋았다면 ♡를 눌러 주세요`;
+}
+function setLiked(h, on) {
+  const key = dongKey(h), had = key && myDongLiked(key);
+  h.liked = on; saveHist();
+  const has = key && myDongLiked(key);
+  if (!had && has) bumpDong(key, 1); else if (had && !has) bumpDong(key, -1);
+  updateLike();
 }
 $('likeBtn').onclick = () => {
   const h = current && histOf(current.pt); if (!h) return;
-  h.liked = !h.liked; saveHist(); updateLike();
-  toast(h.liked ? '좋았던 곳에 담았어요 ♥' : '좋았던 곳에서 뺐어요');
-  if (h.liked) beep(880, 1320, .08, .3);
+  if (h.liked) { setLiked(h, false); toast('하트를 뺐어요'); return; }
+  $('likeAskBg').classList.add('show'); $('likeYes').focus();   // 진짜 다녀왔는지 한 번 더 물어봄
 };
+$('likeYes').onclick = () => {
+  $('likeAskBg').classList.remove('show');
+  const h = current && histOf(current.pt); if (!h) return;
+  setLiked(h, true); toast('좋았던 곳에 담았어요 ♥ 고마워요!'); beep(880, 1320, .08, .3);
+};
+$('likeNo').onclick = () => { $('likeAskBg').classList.remove('show'); toast('다녀와서 좋았다면 그때 눌러 주세요'); };
+$('likeAskBg').onclick = e => { if (e.target === $('likeAskBg')) $('likeNo').onclick(); };
 let likeOnly = false;
 $('likeFilter').onclick = () => { likeOnly = !likeOnly; $('likeFilter').setAttribute('aria-pressed', likeOnly); renderHistory(); };
 function renderHistory() {
