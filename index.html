@@ -84,6 +84,34 @@
   .hcount { font-size: 13px; color: #ff5a6e; margin-left: 1px; vertical-align: 1px; }
   .hcount:empty { display: none; }
   #rLikes { font-size: 12px; color: var(--sub); margin: 2px 0 8px; }
+  #rPhotos { margin: 0 0 8px; }
+  #rPhotos:empty { display: none; }
+  .ph-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--yellow); margin-bottom: 6px; }
+  .ph-up { font: inherit; font-size: 12px; color: #fff; background: #26305a; border: 2px solid var(--line); border-radius: 0; padding: 4px 8px; cursor: pointer; }
+  .ph-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .ph-row button { flex: 0 0 auto; width: 72px; height: 72px; padding: 0; border: 2px solid #3a4472; background: #0e1226; cursor: pointer; }
+  .ph-row img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ph-none { font-size: 12px; color: var(--sub); }
+  .ovl { position: fixed; inset: 0; z-index: 80; background: rgba(5,6,14,.8); display: none; align-items: center; justify-content: center; padding: 16px; }
+  .ovl.show { display: flex; }
+  #upBox { width: min(360px, 100%); padding: 14px; }
+  #upBox h3, #phBox h3 { margin: 0 0 10px; font-size: 15px; font-weight: 400; color: var(--yellow); }
+  #upBox p { margin: 0 0 6px; font-size: 12px; line-height: 1.6; color: var(--sub); word-break: keep-all; }
+  #upBox p b { color: #fff; font-weight: 400; }
+  #upPrev { width: 100%; max-height: 220px; object-fit: contain; background: #0e1226; display: none; margin: 8px 0; }
+  #upBox input[type=text] { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 7px 8px; background: #0e1226; color: #fff; border: 2px solid #3a4472; border-radius: 0; margin: 6px 0 10px; }
+  #upBox .row, #phBox .row { display: flex; gap: 8px; }
+  #upBox .row button, #phBox .row button, #phBox .row a { flex: 1; font: inherit; font-size: 13px; padding: 9px; border-radius: 0; cursor: pointer; color: #fff; text-align: center; text-decoration: none; }
+  #upPick { background: #26305a; border: 2px solid #3a4472; }
+  #upGo { background: var(--red); border: 2px solid var(--line); }
+  #upGo:disabled { opacity: .45; cursor: default; }
+  #upCancel { background: none; border: 2px solid #3a4472; }
+  #phBox { width: min(560px, 100%); padding: 10px; }
+  #phImg { width: 100%; max-height: 70vh; object-fit: contain; background: #0e1226; display: block; }
+  #phMeta { font-size: 12px; color: var(--sub); margin: 8px 2px; }
+  #phReport { background: #26305a; border: 2px solid #3a4472; }
+  #phClose { background: var(--red); border: 2px solid var(--line); }
+  #phDel { background: #5a2630; border: 2px solid #8a3a4a; }
   #rLikes b { color: #ff5a6e; font-weight: 400; }
   #likeAskBg { position: fixed; inset: 0; z-index: 75; background: rgba(5,6,14,.65); display: none; align-items: center; justify-content: center; padding: 16px; }
   #likeAskBg.show { display: flex; }
@@ -219,6 +247,23 @@
 </div>
 <div id="history" class="box"><div class="h-head"><h4>▶ 던진 기록</h4><button class="h-filter" id="likeFilter" type="button" aria-pressed="false">♥ 좋았던 곳만</button></div><div id="histList"></div></div>
 <div id="toast" class="box"></div>
+<div id="upBg" class="ovl"><div id="upBox" class="box" role="dialog" aria-modal="true" aria-labelledby="upTitle">
+  <h3 id="upTitle">📷 여기서 찍은 사진 자랑하기</h3>
+  <p>이 동네에서 <b>직접 찍은 출사 사진</b>만 올려 주세요. 모두에게 공개돼요.</p>
+  <p>모르는 사람 얼굴이 크게 나온 사진, 광고, 남의 사진은 올리지 말아 주세요. 신고가 쌓이면 숨겨져요.</p>
+  <p>사진은 긴 쪽 1080px로 줄여서 올라가고, 사진 속 위치 정보(GPS)는 지워져요.</p>
+  <input type="file" id="upFile" accept="image/*" hidden>
+  <img id="upPrev" alt="올릴 사진 미리보기">
+  <input type="text" id="upNick" maxlength="30" placeholder="닉네임 (선택, 예: @인스타아이디)" autocomplete="off">
+  <div class="row"><button type="button" id="upPick">사진 고르기</button><button type="button" id="upGo" disabled>올리기</button></div>
+  <div class="row" style="margin-top:8px"><button type="button" id="upCancel">닫기</button></div>
+</div></div>
+<div id="phBg" class="ovl"><div id="phBox" class="box" role="dialog" aria-modal="true" aria-labelledby="phTitle">
+  <h3 id="phTitle"></h3>
+  <img id="phImg" alt="">
+  <div id="phMeta"></div>
+  <div class="row"><button type="button" id="phReport">🚩 신고</button><a id="phDel" target="_blank" rel="noopener" hidden>관리자: 지우기</a><button type="button" id="phClose">닫기</button></div>
+</div></div>
 <div id="likeAskBg"><div id="likeAsk" class="box" role="dialog" aria-modal="true" aria-labelledby="likeAskTitle">
   <h3 id="likeAskTitle">♥ 정말 좋았나요?</h3>
   <p>하트는 <b>실제로 출사를 다녀와서</b> 찍을 게 많았던 곳에만 눌러 주세요.</p>
@@ -252,6 +297,7 @@
     <div class="addr2" id="rAddr2"></div>
     <div class="addr2" id="rDist"></div>
     <div id="rLikes"></div>
+    <div id="rPhotos"></div>
     <div class="links" id="rLinks" hidden></div>
     <div class="near" id="rNear"></div>
   </div>
@@ -2024,7 +2070,116 @@ function updateLike() {
   $('rLikes').innerHTML = !key ? '' : n
     ? `♥ <b>${n}</b> · ${name}에 다녀와서 "진짜 좋았다"는 하트${likeShared() ? '' : ' (이 기기)'}`
     : `${name}엔 아직 하트가 없어요 · 다녀와서 좋았다면 ♡를 눌러 주세요`;
+  if (key !== photoKey) loadPhotos(key); else renderPhotos();
 }
+// ---------- 동네 사진 (Firestore에 줄인 사진을 그대로 저장: 무료 요금제 안) ----------
+// photos/{id}: 동·썸네일·닉네임·시간·신고 수 / photoFull/{id}: 1080px 사진
+let photoKey = '', photoList = [];
+const myReports = (() => { try { return new Set(JSON.parse(localStorage.getItem('dart-reports') || '[]')); } catch (e) { return new Set(); } })();
+const myUploads = () => { try { return JSON.parse(localStorage.getItem('dart-uploads') || '{}'); } catch (e) { return {}; } };
+const fsVal = v => v == null ? null : v.stringValue ?? (v.integerValue != null ? +v.integerValue : v.timestampValue ?? v.booleanValue ?? null);
+const escHtml = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function loadPhotos(key) {
+  photoKey = key; photoList = []; renderPhotos();
+  if (!likeShared() || !key) return;
+  try {
+    const r = await fetch(`${fsDocs()}:runQuery?key=${LIKE_DB.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'photos' }], where: { fieldFilter: { field: { fieldPath: 'dong' }, op: 'EQUAL', value: { stringValue: dongDoc(key) } } }, limit: 40 } }) });
+    const rows = await r.json();
+    if (photoKey !== key) return;
+    photoList = rows.filter(x => x.document).map(x => {
+      const f = x.document.fields || {};
+      return { id: x.document.name.split('/').pop(), thumb: fsVal(f.thumb), nick: fsVal(f.nick) || '', t: fsVal(f.t), reports: fsVal(f.reports) || 0 };
+    }).filter(p => p.reports < 3 && p.thumb && p.thumb.startsWith('data:image/jpeg;base64,')).sort((a, b) => String(b.t).localeCompare(String(a.t)));
+    renderPhotos();
+  } catch (e) {}
+}
+function renderPhotos() {
+  const box = $('rPhotos');
+  if (!likeShared() || !photoKey) { box.innerHTML = ''; return; }
+  const canUp = myDongLiked(photoKey), name = photoKey.split(' ').slice(1).join(' ');
+  box.innerHTML = `<div class="ph-head"><span>▶ ${escHtml(name)}에서 찍은 사진 ${photoList.length ? photoList.length + '장' : ''}</span>${canUp ? '<button type="button" class="ph-up" id="phUpBtn">📷 사진 올리기</button>' : ''}</div>` +
+    (photoList.length ? `<div class="ph-row">${photoList.map((ph, i) => `<button type="button" data-i="${i}" aria-label="사진 크게 보기"><img src="${ph.thumb}" alt="" loading="lazy"></button>`).join('')}</div>`
+      : `<div class="ph-none">아직 올라온 사진이 없어요${canUp ? '. 첫 사진을 올려 주세요!' : ' · 다녀와서 ♥를 누르면 사진도 올릴 수 있어요'}</div>`);
+  if (canUp) $('phUpBtn').onclick = openUpload;
+}
+$('rPhotos').addEventListener('click', e => { const b = e.target.closest('.ph-row button'); if (b) openPhoto(photoList[+b.dataset.i]); });
+async function openPhoto(ph) {
+  if (!ph) return;
+  $('phTitle').textContent = ph.nick ? ph.nick : '익명의 출사러';
+  $('phMeta').textContent = `${photoKey} · ${ph.t ? new Date(ph.t).toLocaleDateString('ko-KR') : ''}`;
+  $('phImg').src = ph.thumb;
+  $('phReport').disabled = myReports.has(ph.id); $('phReport').textContent = myReports.has(ph.id) ? '신고했어요' : '🚩 신고';
+  $('phReport').onclick = () => reportPhoto(ph);
+  const del = $('phDel'); del.hidden = !isAdmin();
+  del.href = `https://console.firebase.google.com/project/${LIKE_DB.projectId}/firestore/databases/-default-/data/~2Fphotos~2F${ph.id}`;
+  $('phBg').classList.add('show');
+  try {
+    const r = await fetch(`${fsDocs()}/photoFull/${ph.id}?key=${LIKE_DB.apiKey}`), j = await r.json(), img = fsVal((j.fields || {}).img);
+    if (img && img.startsWith('data:image/jpeg;base64,') && $('phBg').classList.contains('show')) $('phImg').src = img;
+  } catch (e) {}
+}
+$('phClose').onclick = () => $('phBg').classList.remove('show');
+$('phBg').onclick = e => { if (e.target === $('phBg')) $('phBg').classList.remove('show'); };
+async function reportPhoto(ph) {
+  if (myReports.has(ph.id)) return;
+  myReports.add(ph.id); try { localStorage.setItem('dart-reports', JSON.stringify([...myReports])); } catch (e) {}
+  $('phReport').disabled = true; $('phReport').textContent = '신고했어요';
+  toast('신고했어요. 3번 쌓이면 숨겨져요');
+  try {
+    await fetch(`${fsDocs()}:commit?key=${LIKE_DB.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ writes: [{ update: { name: `projects/${LIKE_DB.projectId}/databases/(default)/documents/photos/${ph.id}`, fields: {} },
+        updateMask: { fieldPaths: [] }, currentDocument: { exists: true }, updateTransforms: [{ fieldPath: 'reports', increment: { integerValue: '1' } }] }] }) });
+  } catch (e) {}
+}
+// 올리기: 휴대폰에서 긴 쪽 1080px JPEG로 줄임 (다시 그리면서 GPS 같은 사진 정보는 빠짐)
+let upData = null;
+function openUpload() {
+  const used = myUploads()[dongDoc(photoKey)] || 0;
+  if (used >= 3) { toast('한 동네에는 3장까지 올릴 수 있어요'); return; }
+  upData = null; $('upPrev').style.display = 'none'; $('upGo').disabled = true; $('upGo').textContent = '올리기';
+  try { $('upNick').value = localStorage.getItem('dart-nick') || ''; } catch (e) {}
+  $('upBg').classList.add('show');
+}
+$('upCancel').onclick = () => $('upBg').classList.remove('show');
+$('upPick').onclick = () => $('upFile').click();
+async function shrink(file, max, q, limit) {
+  let bmp; try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { bmp = await createImageBitmap(file); }
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  let url = c.toDataURL('image/jpeg', q);
+  while (url.length > limit && q > .4) { q -= .08; url = c.toDataURL('image/jpeg', q); }
+  return { url, w: c.width, h: c.height };
+}
+$('upFile').onchange = async () => {
+  const f = $('upFile').files[0]; $('upFile').value = ''; if (!f) return;
+  try {
+    const full = await shrink(f, 1080, .84, 640000), thumb = await shrink(f, 220, .72, 40000);
+    upData = { full, thumb };
+    $('upPrev').src = full.url; $('upPrev').style.display = 'block'; $('upGo').disabled = false;
+  } catch (e) { toast('사진을 읽지 못했어요. 다른 사진으로 해 볼까요?'); }
+};
+$('upGo').onclick = async () => {
+  if (!upData || !photoKey) return;
+  const nick = $('upNick').value.trim().slice(0, 30); try { localStorage.setItem('dart-nick', nick); } catch (e) {}
+  $('upGo').disabled = true; $('upGo').textContent = '올리는 중…';
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(15)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
+  const base = `projects/${LIKE_DB.projectId}/databases/(default)/documents`;
+  try {
+    const r = await fetch(`${fsDocs()}:commit?key=${LIKE_DB.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ writes: [
+        { update: { name: `${base}/photos/${id}`, fields: { dong: { stringValue: dongDoc(photoKey) }, thumb: { stringValue: upData.thumb.url }, nick: { stringValue: nick },
+            reports: { integerValue: '0' }, w: { integerValue: String(upData.full.w) }, h: { integerValue: String(upData.full.h) } } },
+          currentDocument: { exists: false }, updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }] },
+        { update: { name: `${base}/photoFull/${id}`, fields: { img: { stringValue: upData.full.url } } }, currentDocument: { exists: false } },
+      ] }) });
+    if (!r.ok) throw new Error(r.status);
+    const u = myUploads(); u[dongDoc(photoKey)] = (u[dongDoc(photoKey)] || 0) + 1; try { localStorage.setItem('dart-uploads', JSON.stringify(u)); } catch (e) {}
+    $('upBg').classList.remove('show'); toast('사진을 올렸어요! 고마워요 📷'); beep(880, 1320, .08, .3);
+    loadPhotos(photoKey);
+  } catch (e) { $('upGo').disabled = false; $('upGo').textContent = '다시 올리기'; toast('올리지 못했어요. 인터넷 연결을 확인해 주세요'); }
+};
+
 function setLiked(h, on) {
   const key = dongKey(h), had = key && myDongLiked(key);
   h.liked = on; saveHist();
