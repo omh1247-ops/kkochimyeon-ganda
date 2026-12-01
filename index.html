@@ -141,12 +141,13 @@
   @keyframes nope { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
   .s-admin { margin-top: 12px; text-align: center; }
   .s-admin > button { background: none; border: 0; color: #5d6896; font: inherit; font-size: 11px; cursor: pointer; text-decoration: underline; }
-  .maker { display: block; width: fit-content; margin: 12px auto 0; padding: 6px 12px; color: var(--yellow); text-decoration: none;
+  .maker { display: block; width: fit-content; max-width: 100%; white-space: nowrap; margin: 12px auto 0; padding: 6px 12px; color: var(--yellow); text-decoration: none;
     font-family: "Galmuri11", sans-serif; font-size: 14px; letter-spacing: .5px; border: 2px solid var(--yellow); background: var(--ink); }
   .maker b { font-family: "Galmuri14", "Galmuri11", sans-serif; font-weight: normal; font-size: 16px; }
   .maker .mk-by { color: var(--sub); font-size: 11px; }
   .maker .mk-go { display: inline-block; margin-left: 6px; padding: 1px 6px; background: var(--yellow); color: var(--ink); font-size: 11px; }
   .maker:hover .mk-go, .maker:focus-visible .mk-go { background: var(--ink); color: var(--yellow); }
+  @media (max-width: 400px) { .maker { padding: 5px 8px; font-size: 12px; } .maker b { font-size: 13px; } .maker .mk-by, .maker .mk-go { font-size: 10px; } .maker .mk-go { margin-left: 4px; padding: 1px 4px; } }
   .maker:hover, .maker:focus-visible { background: var(--yellow); color: var(--ink); outline: none; }
   .maker:hover .mk-by, .maker:focus-visible .mk-by { color: var(--ink); }
   #adminRow { display: none; gap: 6px; margin-top: 8px; }
