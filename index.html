@@ -159,7 +159,7 @@
   .seg { display: flex; gap: 6px; }
   .seg button { flex: 1; font: inherit; font-size: 13px; color: #fff; background: #26305a; border: 2px solid #3a4472; border-radius: 0; padding: 7px 4px; cursor: pointer; }
   .seg button[aria-pressed="true"] { background: var(--red); border-color: var(--line); }
-  .seg button:disabled { opacity: .4; cursor: default; }
+  .seg button.soft { opacity: .55; }
   #gpsBtn { width: 100%; font: inherit; font-size: 13px; }
   #gpsBtn[aria-pressed="true"] { background: #2f6b3a; }
   #setupGo { width: 100%; font: inherit; font-size: 16px; padding: 11px; color: #fff; background: var(--red); border: 3px solid var(--ink); border-radius: 0; cursor: pointer;
@@ -1693,9 +1693,9 @@ function paintSetup() {
   $('gpsBtn').textContent = setup.o && setup.o.gps ? `📍 내 위치 (${setup.o.name})` : '📍 지금 내 위치로';
   if (!(setup.o && setup.o.gps)) { $('oGu').value = setup.o ? setup.o.gu || '' : ''; fillDongs($('oGu').value, setup.o ? setup.o.dong : ''); }
   else { $('oGu').value = ''; fillDongs(''); }
-  for (const b of $('rangeSeg').children) { b.disabled = !setup.o && b.dataset.r !== '0'; b.setAttribute('aria-pressed', String(+b.dataset.r === setup.r)); }
+  for (const b of $('rangeSeg').children) { b.disabled = false; b.classList.toggle('soft', !setup.o && b.dataset.r !== '0'); b.setAttribute('aria-pressed', String(+b.dataset.r === setup.r)); }
   $('oNote').textContent = setup.o ? `출발: ${setup.o.name}` : '출발지를 안 정하면 서울 어디든 꽂혀요';
-  $('rNote').textContent = !setup.o ? '출발지를 정하면 고를 수 있어요'
+  $('rNote').textContent = !setup.o ? '출발지를 정하면 고를 수 있어요 (구만 골라도 돼요)'
     : setup.r ? `${setup.o.name}에서 직선 약 ${kmFor(setup.r).toFixed(0)}km 안에 꽂혀요 (대중교통 대략 기준)` : '서울 어디든 꽂혀요';
 }
 function paintMap() { for (const b of $('mapSeg').children) b.setAttribute('aria-pressed', String(b.dataset.m === setup.map)); }
@@ -1709,19 +1709,26 @@ function setupSummary() {
   return bits.join(' · ');
 }
 $('setBtn').onclick = openSetup;
-$('oGu').onchange = () => { fillDongs($('oGu').value); if (!$('oGu').value) { if (setup.o && !setup.o.gps) setup.o = null; if (!setup.o) setup.r = 0; } paintSetupKeep(); };
+// 구만 골라도 출발지가 됨(구 한가운데). 동까지 고르면 그 동으로 좁힘
+const guOrigin = gu => { const f = features.find(x => x.properties.name === gu); return f ? { lat: f.c[1], lng: f.c[0], name: gu, gu, dong: '' } : null; };
+$('oGu').onchange = () => {
+  const gu = $('oGu').value; fillDongs(gu);
+  setup.o = gu ? guOrigin(gu) : null;
+  if (!setup.o) setup.r = 0;
+  paintSetupKeep();
+};
 function paintSetupKeep() {   // 구만 고르고 동은 아직일 때 목록 유지
-  for (const b of $('rangeSeg').children) { b.disabled = !setup.o && b.dataset.r !== '0'; b.setAttribute('aria-pressed', String(+b.dataset.r === setup.r)); }
+  for (const b of $('rangeSeg').children) { b.disabled = false; b.classList.toggle('soft', !setup.o && b.dataset.r !== '0'); b.setAttribute('aria-pressed', String(+b.dataset.r === setup.r)); }
   $('gpsBtn').setAttribute('aria-pressed', setup.o && setup.o.gps ? 'true' : 'false');
   $('gpsBtn').textContent = setup.o && setup.o.gps ? `📍 내 위치 (${setup.o.name})` : '📍 지금 내 위치로';
   $('oNote').textContent = setup.o ? `출발: ${setup.o.name}` : '출발지를 안 정하면 서울 어디든 꽂혀요';
-  $('rNote').textContent = !setup.o ? '출발지를 정하면 고를 수 있어요'
+  $('rNote').textContent = !setup.o ? '출발지를 정하면 고를 수 있어요 (구만 골라도 돼요)'
     : setup.r ? `${setup.o.name}에서 직선 약 ${kmFor(setup.r).toFixed(0)}km 안에 꽂혀요 (대중교통 대략 기준)` : '서울 어디든 꽂혀요';
 }
 $('oDong').onchange = () => {
   const gu = $('oGu').value, n = $('oDong').value;
   const d = dongs.find(x => x.gu === gu && x.n === n);
-  setup.o = d ? { lat: d.c.lat, lng: d.c.lng, name: `${gu} ${n}`, gu, dong: n } : null;
+  setup.o = d ? { lat: d.c.lat, lng: d.c.lng, name: `${gu} ${n}`, gu, dong: n } : guOrigin(gu);
   if (!setup.o) setup.r = 0;
   paintSetupKeep();
 };
@@ -1737,7 +1744,11 @@ $('gpsBtn').onclick = () => {
     paintSetup();
   }, () => { toast('위치를 못 받았어요. 구·동으로 골라 주세요'); paintSetup(); }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
 };
-$('rangeSeg').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; setup.r = +b.dataset.r; paintSetupKeep(); };
+$('rangeSeg').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (!setup.o && b.dataset.r !== '0') { toast('먼저 출발지를 골라 주세요 (구만 골라도 돼요)'); $('oGu').focus(); return; }
+  setup.r = +b.dataset.r; paintSetupKeep();
+};
 $('setupGo').onclick = () => {
   setup.area = $('area').value; saveSetup();
   if (current) focusView(setup.o ? [current.pt, setup.o] : [current.pt]); else resetView(true);
