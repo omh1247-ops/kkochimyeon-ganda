@@ -257,7 +257,7 @@
   </div>
   <button id="throw">🎯 다트 던지기</button>
   <div class="hint" id="hint">서울 지도 불러오는 중…</div>
-  <div class="credit">주소·장소 © OpenStreetMap 기여자 · 위키백과 · 지도 경계 southkorea/seoul-maps</div>
+  <div class="credit">주소·장소 © OpenStreetMap 기여자 · 위키백과 · 지도 경계 southkorea/seoul-maps · 날씨 Open-Meteo</div>
 </div>
 
 <script>
@@ -1028,6 +1028,44 @@ const LANDMARKS = [
   { n: '관악산', at: [37.4446, 126.9637], w: 80, h: 60, d: r => lmMountain(r, 80, 60, .8) },
 ];
 const lmSprite = L => sprite('lm|' + L.n, L.w, L.h, L.d);
+// 밤에 켜지는 불빛 (스프라이트 좌표 = 그린 좌표 +1)
+const lmWin = (r, x0, y0, w, h, step, col, k = 3) => { for (let y = y0; y < y0 + h; y += step) for (let x = x0; x < x0 + w; x += 2) if (hash(x * 7, y * 3) % 10 < k) r(x, y, 1, 1, col); };
+const LM_LIGHTS = {
+  '남산서울타워': r => { r(16, 1, 1, 1, '#ff4040'); r(12, 20, 9, 1, '#ffe9a8'); r(12, 22, 9, 1, '#ffd27a'); for (let y = 26; y < 88; y += 3) r(15, y, 1, 1, '#c9b8ff'); },
+  '롯데월드타워': r => { r(14, 1, 1, 1, '#ff4040'); for (let y = 3; y < 17; y++) r(14 - Math.round(1 + Math.pow(y / 150, 1.5) * 11) + 1, y, 1, 1, '#e8f2ff'); lmWin(r, 6, 24, 16, 120, 4, '#ffe7a6', 3); },
+  '63빌딩': r => lmWin(r, 4, 18, 18, 66, 4, '#ffd27a', 5),
+  '국회의사당': r => { for (let i = 0; i < 8; i++) r(7 + i * 6, 29, 2, 12, '#e8c47a'); r(21, 6, 15, 3, '#9fd8b8'); },
+  '광화문': r => { for (let x = 13; x < 46; x += 7) r(x + 2, 12, 4, 6, '#ffb45e'); r(14, 25, 4, 11, '#ffcf7a'); r(26, 23, 4, 13, '#ffcf7a'); r(38, 25, 4, 11, '#ffcf7a'); },
+  '숭례문': r => { for (let x = 13; x < 34; x += 7) r(x + 2, 12, 4, 6, '#ffb45e'); r(21, 25, 4, 11, '#ffcf7a'); },
+  '서울역': r => { for (let x = 6; x < 43; x += 6) r(x, 20, 3, 6, '#ffd27a'); r(18, 28, 10, 8, '#ffe9a8'); },
+  'DDP': r => { for (let x = 2; x < 66; x += 3) r(x, 18 + (x % 2), 1, 1, '#9fe0ff'); },
+  '독립문': r => { r(9, 17, 1, 18, '#ffcf7a'); r(18, 17, 1, 18, '#ffcf7a'); },
+  '월드컵경기장': r => { for (let i = 0; i < 8; i++) r(6 + i * 8, 2, 1, 1, '#ffffff'); r(3, 12, 60, 1, '#e8f2ff'); r(28, 23, 10, 8, '#ffd27a'); },
+  '당인리 굴뚝': r => { r(8, 9, 2, 1, '#ff4040'); r(18, 1, 2, 1, '#ff4040'); for (let x = 4; x < 25; x += 5) r(x, 81, 3, 4, '#ffd27a'); },
+  '코엑스': r => { lmWin(r, 6, 12, 16, 104, 3, '#e8f2ff', 4); r(13, 1, 2, 1, '#ff4040'); },
+  '예술의전당': r => { r(9, 21, 36, 8, '#ffd27a'); },
+  '어린이대공원': r => { r(9, 1, 4, 4, '#7fe0a0'); r(19, 1, 4, 4, '#ff7a6a'); r(29, 1, 4, 4, '#7fb0ff'); r(3, 6, 36, 1, '#ffe9a8'); },
+  '고척스카이돔': r => { for (let x = 2; x < 60; x += 3) r(x, 22, 2, 1, '#ffd27a'); },
+  '김포공항': r => { r(5, 10, 15, 8, '#bfe6ff'); r(12, 1, 1, 1, '#ff4040'); },
+};
+// 시간대 색: 낮은 그대로, 저녁은 노을빛, 밤은 어둡게 + 불빛
+function lmSpriteFor(L, P) {
+  if (P.name === 'day') return lmSprite(L);
+  const key = 'lm|' + L.n + '|' + P.name;
+  if (spriteCache.has(key)) return spriteCache.get(key);
+  const base = lmSprite(L), c = document.createElement('canvas'); c.width = base.width; c.height = base.height;
+  const x = c.getContext('2d'); x.drawImage(base, 0, 0);
+  const img = x.getImageData(0, 0, c.width, c.height), a = img.data;
+  for (let i = 0; i < a.length; i += 4) {
+    if (!a[i + 3]) continue;
+    if (P.name === 'night') { a[i] = a[i] * .4 + 12; a[i + 1] = a[i + 1] * .43 + 14; a[i + 2] = a[i + 2] * .55 + 34; }
+    else { a[i] = Math.min(255, a[i] * .96 + 14); a[i + 1] = a[i + 1] * .8 + 4; a[i + 2] = a[i + 2] * .7; }
+  }
+  x.putImageData(img, 0, 0);
+  const lit = LM_LIGHTS[L.n];
+  if (lit && P.name === 'night') lit((X, Y, W2, H2, col) => { x.fillStyle = col; x.fillRect(X, Y, W2, H2); });
+  spriteCache.set(key, c); return c;
+}
 // 이번 장면에 세울 랜드마크: 출발지를 정했으면 출발지→꽂힌 곳 길 근처만, 아니면 서울 서쪽 끝→꽂힌 곳 사이
 function pickLandmarks(pt, landX, xOf, pathLen) {
   const out = [], o = setup.o;
@@ -1051,6 +1089,38 @@ function pickLandmarks(pt, landX, xOf, pathLen) {
   return kept.sort((a, b) => a.x - b.x);
 }
 
+// ---------- 지금 서울 날씨 (Open-Meteo: 무료·키 없음, 서울시청 좌표만 보냄) ----------
+// 비·눈 세기 1(조금)·2(보통)·3(많이). 주소 뒤에 ?wx=rain3 / snow1 처럼 붙이면 그 날씨로 미리 볼 수 있음
+let wxNow = null, wxAt = 0;
+function wxFromCode(code, precip, snow) {
+  let kind = 'clear', level = 0;
+  if ([71, 73, 75, 77, 85, 86].includes(code) || snow > 0) kind = 'snow';
+  else if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95 || precip > 0) kind = 'rain';
+  if (kind === 'snow') level = [75, 86].includes(code) || snow >= 2 ? 3 : code === 73 || snow >= .7 ? 2 : 1;
+  if (kind === 'rain') level = [55, 65, 67, 82].includes(code) || code >= 95 || precip >= 6 ? 3 : [53, 63, 81].includes(code) || precip >= 2 ? 2 : 1;
+  return { kind, level, storm: code >= 95, gloomy: kind !== 'clear' || [3, 45, 48].includes(code) };
+}
+function wxParam() {
+  const m = /[?&]wx=(rain|snow|storm|cloud)([123]?)/.exec(location.search); if (!m) return null;
+  const lv = +(m[2] || 2);
+  return m[1] === 'cloud' ? { kind: 'clear', level: 0, storm: false, gloomy: true }
+    : { kind: m[1] === 'storm' ? 'rain' : m[1], level: m[1] === 'storm' ? 3 : lv, storm: m[1] === 'storm', gloomy: true };
+}
+async function fetchWeather() {
+  const forced = wxParam(); if (forced) return (wxNow = forced);
+  if (wxNow && Date.now() - wxAt < 10 * 60 * 1000) return wxNow;
+  try {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=weather_code,precipitation,snowfall&timezone=Asia%2FSeoul', { signal: ctl.signal });
+    clearTimeout(tm);
+    const c = (await r.json()).current;
+    wxNow = wxFromCode(c.weather_code, c.precipitation || 0, c.snowfall || 0); wxAt = Date.now();
+  } catch (e) {}
+  return wxNow;
+}
+fetchWeather();
+const WX_LABEL = w => !w || w.kind === 'clear' ? '' : `${w.kind === 'snow' ? '❄ 눈' : w.storm ? '⚡ 뇌우' : '☔ 비'} ${['', '조금', '보통', '많이'][w.level]}`;
+
 function playThrow(pt, info) {
   return new Promise(resolve => {
     game.style.display = 'block'; game.classList.remove('fade');
@@ -1062,7 +1132,11 @@ function playThrow(pt, info) {
     const H = Math.ceil(innerHeight / scale);              // 화면 전체를 채움
     cv.width = W; cv.height = H; cv.style.width = W * scale + 'px'; cv.style.height = H * scale + 'px';
     ctx.imageSmoothingEnabled = false;
-    const P = palette();
+    const P = palette(), WX = wxNow || { kind: 'clear', level: 0, storm: false, gloomy: false };
+    if (WX.gloomy) {   // 흐림·비·눈: 하늘을 잿빛으로, 해·달·별 없음, 구름은 짙게
+      P.sky = { day: ['#7d8794', '#98a2ad', '#b4bcc4'], gold: ['#7e6a6e', '#9a837f', '#b49f94'], night: ['#13151d', '#1b1e29', '#262a37'] }[P.name];
+      P.cloud = { day: '#c9ced6', gold: '#b8a49c', night: '#2e3240' }[P.name]; P.stars = false; P.noSun = true;
+    }
     const G = Math.round(H * (narrow ? .7 : .72));                 // 보도 윗선
     const SPAN = 1100;                                            // 서울 동서 끝 사이 게임 속 거리
     const xOf = lng => 140 + (lng - 126.76) / (127.19 - 126.76) * SPAN;
@@ -1078,7 +1152,7 @@ function playThrow(pt, info) {
         s.fillStyle = P.sky[i]; s.fillRect(x, y, 1, 1);
       }
       const mx = Math.round(W * .8), my = Math.round(G * .22), mr = P.name === 'night' ? 8 : 9;
-      if (P.name === 'night') {   // 초승달: 큰 원에서 왼쪽 위로 비낀 원을 빼고, 빈 곳은 하늘 그대로 둠
+      if (P.noSun) {} else if (P.name === 'night') {   // 초승달: 큰 원에서 왼쪽 위로 비낀 원을 빼고, 빈 곳은 하늘 그대로 둠
         const bx = -4, by = -1.5, br = mr - .8;
         for (let y = -mr - 2; y <= mr + 2; y++) for (let x = -mr - 2; x <= mr + 2; x++) {
           const d = Math.hypot(x + .5, y + .5), db = Math.hypot(x + .5 - bx, y + .5 - by);
@@ -1109,7 +1183,7 @@ function playThrow(pt, info) {
         const x = R() * W | 0, y = R() * G * .6 | 0; s.fillStyle = i % 7 ? '#cfd6ff' : '#ffffff'; s.fillRect(x, y, 1, 1);
         if (i % 9 === 0) { s.fillRect(x - 1, y, 3, 1); s.fillRect(x, y - 1, 1, 3); }
       }
-      if (P.cloud) for (let i = 0; i < 5; i++) {
+      if (P.cloud) for (let i = 0; i < (P.noSun ? 11 : 5); i++) {
         const cx = R() * W | 0, cy = 8 + (R() * G * .3 | 0), cw = 14 + (R() * 18 | 0);
         for (let y = -4; y <= 3; y++) for (let x = -cw / 2; x <= cw / 2; x++) {
           const e = (x * x) / (cw * cw / 4) + (y * y) / 16;
@@ -1153,6 +1227,10 @@ function playThrow(pt, info) {
     const flight = 2600 + Math.min(1, landX / (SPAN + 140)) * 4400;   // 천천히 날아서 길가 사람들이 보이게
     const posAt = t => ({ x: x0 + (landX - x0) * t, y: y0 + (G + 4 - y0) * t - peak * 4 * t * (1 - t) });
     const trail = [], dust = [];
+    // 비·눈 알갱이 (세기에 따라 개수)
+    const drops = [], nDrop = WX.kind === 'rain' ? [0, 50, 120, 240][WX.level] : WX.kind === 'snow' ? [0, 35, 90, 180][WX.level] : 0;
+    for (let i = 0; i < nDrop; i++) drops.push({ x: Math.random() * (W + 40), y: Math.random() * H, v: .7 + Math.random() * .6, ph: Math.random() * 6.28 });
+    let lastT = performance.now(), flashT = -1e9, nextFlash = performance.now() + 1500 + Math.random() * 2500;
     let phase = 'windup', t0 = performance.now(), cam = 0, shake = 0, done = false, dartPos = posAt(0), ang = -0.8, tThrow = 0, tLand = 0;
 
     const finish = () => {
@@ -1191,7 +1269,7 @@ function playThrow(pt, info) {
       // 랜드마크 (길가에 서 있음) + 이름표
       ctx.font = FONT; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
       for (const m of marks) {
-        const img = lmSprite(m.L), x = Math.round(m.x - cam - img.width / 2);
+        const img = lmSpriteFor(m.L, P), x = Math.round(m.x - cam - img.width / 2);
         if (x > W + 4 || x + img.width < -4) continue;
         put(img, x, G - img.height + 2);
         const tw = Math.ceil(ctx.measureText(m.L.n).width) + 6, ty = Math.max(1, G - img.height - 11), cx = Math.round(m.x - cam);
@@ -1271,6 +1349,27 @@ function playThrow(pt, info) {
       for (let i = 0; i < trail.length; i += 3) if (i / trail.length > .3) px(trail[i].x - cam, trail[i].y, 1, 1, i % 6 ? '#ffffff' : '#ffd23f');
       if (phase !== 'windup') drawDart(dartPos.x - cam, dartPos.y, ang);
       for (const d of dust) px(d.x - cam, d.y, d.s, d.s, d.l > .5 ? shadeHex(P.walk, 1.25) : shadeHex(P.walk, .9));
+      // 비·눈
+      const dt = Math.min(50, now - lastT) / 16.7; lastT = now;
+      if (WX.kind === 'rain') {
+        const col = P.name === 'night' ? '#7f93c299' : '#dfe9f7aa', sp = 3.2 + WX.level * .9;
+        for (const d of drops) {
+          d.y += sp * d.v * dt; d.x -= sp * d.v * .28 * dt;
+          if (d.y > H) { if (Math.random() < .5) px(d.x, G + 1 + Math.random() * 8, 2, 1, col); d.y -= H + 6; d.x = Math.random() * (W + 40); }
+          const len = 2 + WX.level;
+          for (let k = 0; k < len; k++) px(d.x + k * .28, d.y - k, 1, 1, col);
+        }
+      } else if (WX.kind === 'snow') {
+        for (const d of drops) {
+          d.y += (.35 + WX.level * .12) * d.v * dt; d.x += Math.sin(now / 700 + d.ph) * .25 * dt;
+          if (d.y > H) { d.y = -2; d.x = Math.random() * (W + 40); }
+          px(d.x, d.y, d.v > 1.1 ? 2 : 1, d.v > 1.1 ? 2 : 1, '#f4f7ff');
+        }
+      }
+      if (WX.storm) {   // 천둥 번쩍
+        if (now > nextFlash) { flashT = now; nextFlash = now + 2500 + Math.random() * 4000; }
+        const ft = now - flashT; if (ft < 160 && (ft < 50 || ft > 100)) { ctx.fillStyle = '#ffffff55'; ctx.fillRect(-8, -8, W + 16, H + 16); }
+      }
     }
 
     function frame(now) {
@@ -1287,7 +1386,7 @@ function playThrow(pt, info) {
         const passing = [...signs].reverse().find(s => s.x <= dartPos.x);
         const lmNow = marks.find(m => Math.abs(m.x - dartPos.x) < m.L.w / 2 + 6);
         $('hudL').innerHTML = `지나는 중 <b>${passing ? passing.name : setup.o ? (guAt(setup.o.lat, setup.o.lng) || '출발') : '출발'}</b>${lmNow ? ' · ' + lmNow.L.n : ''}`;
-        $('hudR').textContent = `${(setup.o ? (dartPos.x - x0) / (landX - x0) * pathLen : (dartPos.x - x0) / SPAN * 37).toFixed(1)}km`;
+        $('hudR').textContent = `${WX_LABEL(WX) ? WX_LABEL(WX) + ' · ' : ''}${(setup.o ? (dartPos.x - x0) / (landX - x0) * pathLen : (dartPos.x - x0) / SPAN * 37).toFixed(1)}km`;
         if (t >= 1) {
           phase = 'landed'; tLand = now; shake = 5;
           dartPos = { x: landX, y: G + 4 };
@@ -1636,7 +1735,7 @@ async function throwDart() {
     toast('정한 거리 안에 꽂을 곳이 없어요. ⚙ 설정에서 넓혀 주세요'); return;
   }
   const nearP = fetchNearby(pt);
-  await Promise.race([document.fonts.load(FONT).catch(() => {}), sleep(1500)]);
+  await Promise.race([Promise.all([document.fonts.load(FONT).catch(() => {}), fetchWeather()]), sleep(1500)]);
 
   $('throw').textContent = '슝!';
   BGM.setMode('fly');
