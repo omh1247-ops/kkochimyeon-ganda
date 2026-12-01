@@ -879,6 +879,7 @@ function person(pose, fit, chest) {
   if (armKey === 'shootUp') px1(Q(18.6, -9.4 + dy), GLINT);
   out.lens = armKey === 'shoot' ? Q(27.7, 6.3 + dy) : armKey === 'shootUp' ? Q(19.1, -10 + dy) : null;
   out.hand = Q(hand[0], hand[1] + dy);
+  out.top = Q(17.6, 1 + dy);   // 정수리 (우산 자리)
   out.feet = Q(0, 59.6)[1];
   spriteCache.set(key, out); return out;
 }
@@ -1119,6 +1120,29 @@ async function fetchWeather() {
   return wxNow;
 }
 fetchWeather();
+// 눈 쌓기: 위가 비어 있는 칸(지붕·난간·차양 윗면)에 흰 눈을 1~2칸 얹음
+function snowify(c, level) {
+  const w = c.width, h = c.height, out = document.createElement('canvas'); out.width = w; out.height = h;
+  const x = out.getContext('2d'); x.drawImage(c, 0, 0);
+  const img = x.getImageData(0, 0, w, h), a = img.data, src = new Uint8ClampedArray(a);
+  const on = (i, j) => i >= 0 && j >= 0 && i < w && j < h && src[(j * w + i) * 4 + 3] > 0;
+  const depth = level >= 3 ? 3 : level >= 2 ? 2 : 1;
+  for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) {
+    if (!on(i, j) || on(i, j - 1)) continue;
+    if (level === 1 && hash(i, j) % 3 === 0) continue;            // 조금 올 땐 듬성듬성
+    for (let k = 0; k < depth && on(i, j + k); k++) {
+      const q = ((j + k) * w + i) * 4, c2 = k === depth - 1 ? [214, 224, 240] : [244, 247, 255];
+      a[q] = c2[0]; a[q + 1] = c2[1]; a[q + 2] = c2[2];
+    }
+  }
+  x.putImageData(img, 0, 0); return out;
+}
+// 우산 (도트) — 색은 사람마다
+const umbrellaSprite = col => sprite('umb|' + col, 17, 12, r => {
+  r(5, 0, 7, 1, col); r(3, 1, 11, 1, col); r(1, 2, 15, 2, col); r(0, 4, 17, 1, col);
+  r(4, 1, 1, 4, shadeHex(col, .78)); r(8, 0, 1, 5, shadeHex(col, .78)); r(12, 1, 1, 4, shadeHex(col, .78));
+  r(8, 5, 1, 6, '#3a3a44'); r(8, 10, 2, 1, '#3a3a44');
+});
 const WX_LABEL = w => !w || w.kind === 'clear' ? '' : `${w.kind === 'snow' ? '❄ 눈' : w.storm ? '⚡ 뇌우' : '☔ 비'} ${['', '조금', '보통', '많이'][w.level]}`;
 
 function playThrow(pt, info) {
@@ -1133,6 +1157,7 @@ function playThrow(pt, info) {
     cv.width = W; cv.height = H; cv.style.width = W * scale + 'px'; cv.style.height = H * scale + 'px';
     ctx.imageSmoothingEnabled = false;
     const P = palette(), WX = wxNow || { kind: 'clear', level: 0, storm: false, gloomy: false };
+    if (WX.kind === 'rain') { P.walk = shadeHex(P.walk, .86); P.road = shadeHex(P.road, .85); P.seam = shadeHex(P.seam, .86); }   // 젖은 바닥은 어둡게
     if (WX.gloomy) {   // 흐림·비·눈: 하늘을 잿빛으로, 해·달·별 없음, 구름은 짙게
       P.sky = { day: ['#7d8794', '#98a2ad', '#b4bcc4'], gold: ['#7e6a6e', '#9a837f', '#b49f94'], night: ['#13151d', '#1b1e29', '#262a37'] }[P.name];
       P.cloud = { day: '#c9ced6', gold: '#b8a49c', night: '#2e3240' }[P.name]; P.stars = false; P.noSun = true;
@@ -1192,7 +1217,9 @@ function playThrow(pt, info) {
       }
     }
     // 건물 (가운데 층, 화면보다 느리게 지나감)
-    const blds = []; for (let x = -30; x < landX * .5 + W + 60;) { const b = makeBuilding(R, P, G); b.x = x; blds.push(b); x += b.w + (R() * 4 | 0); }
+    const blds = []; for (let x = -30; x < landX * .5 + W + 60;) { const b = makeBuilding(R, P, G); if (WX.kind === 'snow') b.c = snowify(b.c, WX.level); b.x = x; blds.push(b); x += b.w + (R() * 4 | 0); }
+    const snowLm = new Map(), lmImg = L => { if (WX.kind !== 'snow') return lmSpriteFor(L, P); if (!snowLm.has(L.n)) snowLm.set(L.n, snowify(lmSpriteFor(L, P), WX.level)); return snowLm.get(L.n); };
+    const lampImg = WX.kind === 'snow' ? snowify(lampSprite(), WX.level) : lampSprite();
     const towerX = xOf(TOWER[1]) * .45;
     const lamps = []; for (let x = 90; x < landX + W; x += 110) lamps.push(x);
     const signs = (setup.o ? (() => {        // 출발지→꽂힌 곳 직선 위에서 구가 바뀌는 자리마다 표지판
@@ -1218,7 +1245,16 @@ function playThrow(pt, info) {
     const snappers = [];
     for (let x = 140 + R() * 60; x < landX + W; x += 60 + R() * 110) {
       if (Math.abs(x - landX) < 30) continue;
-      snappers.push({ x: Math.round(x), kind: R() * 3 | 0, fit: randomFit(R), face: R() < .55 ? 1 : -1, flashAt: -1e9 });
+      if (WX.kind !== 'clear' && R() < [0, .3, .45, .6][WX.level]) continue;   // 비·눈 오는 날은 사람이 적음
+      const fit = randomFit(R); let umb = null;
+      if (WX.kind === 'rain') {
+        if (R() < .35) Object.assign(fit, { top: 'coat', topC: R() < .5 ? '#f2c53d' : '#6fb0d8', hat: 'bucket', hatC: R() < .5 ? '#f2c53d' : '#6fb0d8', scarf: false, bottom: 'pants' });   // 우비
+        else umb = ['#e8402f', '#3a5f9c', '#2a2a33', '#f2c53d', '#3f7d5a', '#d86fa0'][R() * 6 | 0];
+      } else if (WX.kind === 'snow') {
+        Object.assign(fit, { top: R() < .7 ? 'puffer' : 'coat', bottom: 'pants', hat: R() < .7 ? 'beanie' : fit.hat });
+        if (WX.level >= 2 && R() < .3) umb = ['#2a2a33', '#3a5f9c', '#e8e4da'][R() * 3 | 0];
+      }
+      snappers.push({ x: Math.round(x), kind: R() * 3 | 0, fit, umb, face: R() < .55 ? 1 : -1, flashAt: -1e9 });
     }
     const throwerFit = myFit();   // 던지는 사람 = 지도 위 '나'와 같은 사람
 
@@ -1230,6 +1266,12 @@ function playThrow(pt, info) {
     // 비·눈 알갱이 (세기에 따라 개수)
     const drops = [], nDrop = WX.kind === 'rain' ? [0, 50, 120, 240][WX.level] : WX.kind === 'snow' ? [0, 35, 90, 180][WX.level] : 0;
     for (let i = 0; i < nDrop; i++) drops.push({ x: Math.random() * (W + 40), y: Math.random() * H, v: .7 + Math.random() * .6, ph: Math.random() * 6.28 });
+    const puddles = [];
+    if (WX.kind === 'rain') for (let x = 50 + Math.random() * 40; x < landX + W + 40; x += [0, 80, 48, 28][WX.level] + Math.random() * 40) {
+      const onRoad = Math.random() < .55, w = 12 + (Math.random() * (8 + WX.level * 6) | 0);
+      puddles.push({ x: Math.round(x), w, h: 3 + (WX.level >= 2 && Math.random() < .6 ? 1 : 0), ph: Math.random(),
+        y: onRoad ? Math.round(G + 13 + Math.random() * (H - 10 - G - 17)) : G + 3 + (Math.random() * 4 | 0) });
+    }
     let lastT = performance.now(), flashT = -1e9, nextFlash = performance.now() + 1500 + Math.random() * 2500;
     let phase = 'windup', t0 = performance.now(), cam = 0, shake = 0, done = false, dartPos = posAt(0), ang = -0.8, tThrow = 0, tLand = 0;
 
@@ -1261,6 +1303,7 @@ function playThrow(pt, info) {
       for (let sxp = 0; sxp < W; sxp += 3) {
         const col = Math.floor((sxp + fc) / 3), hgt = 16 + (hash(col, 7) % 26) + ((hash(col >> 2, 3) % 3) * 6);
         px(sxp - ((fc | 0) % 3), G - hgt, 3, hgt, P.far);
+        if (WX.kind === 'snow') px(sxp - ((fc | 0) % 3), G - hgt, 3, 1, P.name === 'night' ? '#8e98b8' : '#e9eef6');
         if (P.farWin && hash(col, hgt) % 5 === 0) px(sxp - ((fc | 0) % 3) + 1, G - hgt + 4 + (hash(col, 1) % Math.max(1, hgt - 8)), 1, 1, P.farWin);
       }
       // 건물
@@ -1269,7 +1312,7 @@ function playThrow(pt, info) {
       // 랜드마크 (길가에 서 있음) + 이름표
       ctx.font = FONT; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
       for (const m of marks) {
-        const img = lmSpriteFor(m.L, P), x = Math.round(m.x - cam - img.width / 2);
+        const img = lmImg(m.L), x = Math.round(m.x - cam - img.width / 2);
         if (x > W + 4 || x + img.width < -4) continue;
         put(img, x, G - img.height + 2);
         const tw = Math.ceil(ctx.measureText(m.L.n).width) + 6, ty = Math.max(1, G - img.height - 11), cx = Math.round(m.x - cam);
@@ -1289,6 +1332,30 @@ function playThrow(pt, info) {
       px(0, far, W, 2, P.curb); px(0, far, W, 1, shadeHex(P.curb, 1.2));
       px(0, far + 2, W, H - far - 2, P.walk); px(0, far + 6, W, 1, P.seam);
       for (let x = -((cam | 0) % 12); x < W; x += 12) px(x, far + 2, 1, 4, P.seam);
+      if (WX.kind === 'snow') {   // 보도·연석에 눈, 차도는 가장자리만
+        const cov = [0, .35, .7, .95][WX.level], sc = P.name === 'night' ? '#b9c3dc' : '#eef2f8', sc2 = P.name === 'night' ? '#9aa6c4' : '#d6deea';
+        for (const [y0, y1] of [[G, G + 11], [far, H]]) for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) {
+          const v = dith(x + (cam | 0), y) + (hash(x + (cam | 0) >> 2, y >> 1) % 100) / 400;
+          if (v < cov) px(x, y, 1, 1, y === y0 || v < cov * .5 ? sc : sc2);
+        }
+        for (let y = G + 11; y < far; y++) for (let x = 0; x < W; x++) {
+          const edge = Math.min(y - (G + 11), far - 1 - y);
+          if (edge < WX.level * 1.5 && dith(x + (cam | 0), y) < cov * .8) px(x, y, 1, 1, sc2);
+        }
+      }
+      if (WX.kind === 'rain') for (const q of puddles) {   // 물웅덩이: 어두운 물 + 하늘빛 반사 + 빗방울 동그라미
+        const x = q.x - cam; if (x < -q.w || x > W + q.w) continue;
+        const wc2 = P.name === 'night' ? '#26304e' : '#4d5f86', rim = P.name === 'night' ? '#1b2238' : '#3d4b6c', hl = P.name === 'night' ? '#8a9cd0' : '#d4e0f4';
+        for (let yy = 0; yy < q.h; yy++) {
+          const e = Math.abs(yy - (q.h - 1) / 2) / (q.h / 2), ins = Math.round(q.w / 2 * (1 - Math.sqrt(Math.max(0, 1 - e * e * .9))));
+          px(x + ins, q.y + yy, q.w - ins * 2, 1, yy === q.h - 1 ? rim : wc2);
+        }
+        px(x + 3, q.y + 1, Math.max(3, q.w / 3 | 0), 1, hl); px(x + q.w - 6, q.y + q.h - 2, 2, 1, hl);   // 하늘빛 반사
+        for (const off of [0, .5]) {   // 빗방울 동그라미 두 개가 번갈아 퍼짐
+          const t = ((now / 700) + q.ph + off) % 1, rr = Math.round(1 + t * (q.w / 2 - 3)), cx = x + (q.w >> 1) + (off ? -3 : 2), cy = q.y + (q.h >> 1);
+          if (t < .85) { px(cx - rr, cy, 2, 1, hl); px(cx + rr - 1, cy, 2, 1, hl); if (rr > 2) { px(cx - 1, cy - 1, 2, 1, hl); px(cx - 1, cy + 1, 2, 1, hl); } }
+        }
+      }
       // 가로등
       for (const lx of lamps) {
         const x = lx - cam; if (x < -20 || x > W + 20) continue;
@@ -1296,7 +1363,7 @@ function playThrow(pt, info) {
           const d = Math.abs(xx) / 9 + (y - (G - 32)) / 60;
           if (d < 1 && dith(xx + 64, y) < .32 * (1 - d)) px(x + 10 + xx, y, 1, 1, '#ffe9a855');
         }
-        put(lampSprite(), x, G - 41);
+        put(lampImg, x, G - 41);
       }
       // 구 이름 표지판
       ctx.font = FONT; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
@@ -1306,6 +1373,7 @@ function playThrow(pt, info) {
         px(x - 1, G - h, 2, h, '#8a8f9c'); px(x - 2, G - h, 1, h, OUTLINE_HEX);
         px(x - s.w / 2 - 1, G - h - 13, s.w + 2, 13, OUTLINE_HEX); px(x - s.w / 2, G - h - 12, s.w, 11, '#2f7d4f');
         px(x - s.w / 2 + 1, G - h - 11, s.w - 2, 9, '#2a6e46'); px(x - s.w / 2, G - h - 12, s.w, 1, '#5fa77c');
+        if (WX.kind === 'snow') px(x - s.w / 2 - 1, G - h - 14, s.w + 2, WX.level >= 2 ? 2 : 1, '#f4f7ff');
         ctx.fillStyle = '#f2f0e6'; ctx.fillText(s.name, x, G - h - 6);
       }
       // 꽂힌 곳 깃발
@@ -1330,6 +1398,7 @@ function playThrow(pt, info) {
           put(tp, tx, ty, flip); lx = flip ? tx + 1 : tx + tp.width - 2; ly = ty + 3;
         } else { lx = flip ? bx + spr.width - spr.lens[0] : bx + spr.lens[0]; ly = by + spr.lens[1]; }
         put(spr, bx, by, flip);
+        if (p.umb) { const u = umbrellaSprite(p.umb), hx = flip ? spr.width - spr.top[0] : spr.top[0]; put(u, bx + hx - 9, by + spr.top[1] - 12); }
         const t = now - p.flashAt;
         if (t < 170) {                                     // 플래시 번쩍
           const a = 1 - t / 170, rr = 2 + t / 25;
